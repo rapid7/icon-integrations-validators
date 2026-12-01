@@ -7,6 +7,7 @@ from icon_validator.styling import *
 from icon_validator.validate import validate
 
 DISTRIBUTION_NAME = "insightconnect-integrations-validators"
+SPEC_FILE_NAMES = ["plugin.spec.yaml", "workflow.spec.yaml", "snippet.spec.yaml"]
 
 
 def main():
@@ -30,6 +31,14 @@ def main():
 
     # this is a required field, and argparse enforces it, so we are 100% sure this key exists:
     path = the_arguments.path
+
+    # A folder with more than one spec file could be validated as one kind of integration and published as another
+    spec_file_names = [name for name in SPEC_FILE_NAMES if os.path.exists(path + "/" + name)]
+    if len(spec_file_names) > 1:
+        sys.stderr.write(
+            f"{BULLET_FAIL} Path '{path}' has more than one spec file: {', '.join(spec_file_names)}. "
+            "A plugin, workflow or snippet folder must have only one\n")
+        sys.exit(1)
 
     if os.path.exists(path + "/workflow.spec.yaml"):
         spec_file_name = "workflow.spec.yaml"

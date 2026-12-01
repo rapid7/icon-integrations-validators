@@ -1,3 +1,4 @@
+import io
 import json
 import unittest
 from typing import Any, Callable
@@ -6,6 +7,8 @@ from unittest.mock import MagicMock, patch
 from icon_plugin_spec.plugin_spec import KomandPluginSpec
 from parameterized import parameterized
 
+from icon_validator import VERSION
+from icon_validator.__main__ import main
 from icon_validator.exceptions import ValidationException
 from icon_validator.rules.lists.lists import active_response_snippet_ids
 from icon_validator.rules.validator import KomandPluginValidator
@@ -56,6 +59,8 @@ from icon_validator.rules.workflow_validators.workflow_version_validator import 
 
 GOOD_SNIPPET_DIRECTORY = "snippet_examples/Test_Quarantine_asset_with_InsightAgent"
 SNIPPET_SPEC = "snippet.spec.yaml"
+# icon-validate reads its version from the installed package, which the tests do not need
+PACKAGE_VERSION_PATCH = patch("icon_validator.__main__.version", new=lambda _distribution_name: VERSION)
 
 
 def load_good_snippet() -> dict:
@@ -75,6 +80,31 @@ class TestSnippetValidate(unittest.TestCase):
         # Test good snippet, with no extension.png or screenshots. This should pass all validation
         result = validate(GOOD_SNIPPET_DIRECTORY, SNIPPET_SPEC, False, True)
         self.assertFalse(result)
+
+    @PACKAGE_VERSION_PATCH
+    @patch("sys.argv", ["icon-validate", GOOD_SNIPPET_DIRECTORY])
+    def test_command_with_one_spec_file_should_success(self):
+        with self.assertRaises(SystemExit) as context:
+            main()
+        self.assertEqual(context.exception.code, 0)
+
+    @parameterized.expand([
+        ("plugin_and_snippet", "plugin.spec.yaml, snippet.spec.yaml"),
+        ("workflow_and_snippet", "workflow.spec.yaml, snippet.spec.yaml"),
+    ])
+    @PACKAGE_VERSION_PATCH
+    @patch("sys.stderr", new_callable=io.StringIO)
+    def test_command_with_two_spec_files_should_fail(
+        self, directory_name: str, spec_files: str, mock_stderr: io.StringIO
+    ):
+        directory_to_test = f"snippet_examples/spec_file_tests/{directory_name}"
+        with patch("sys.argv", ["icon-validate", directory_to_test]):
+            with self.assertRaises(SystemExit) as context:
+                main()
+        self.assertEqual(context.exception.code, 1)
+        self.assertIn(
+            f"Path '{directory_to_test}' has more than one spec file: {spec_files}.", mock_stderr.getvalue()
+        )
 
     def test_files_validator_should_success(self):
         result = validate(GOOD_SNIPPET_DIRECTORY, SNIPPET_SPEC, False, True, [SnippetFilesValidator()])

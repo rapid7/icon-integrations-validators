@@ -1,0 +1,9 @@
+plugin_spec_version: v2
+extension: plugin
+products: ["insightconnect"]
+name: plugin_and_snippet
+title: "Example Plugin"
+description: "This plugin is an example for the snippet validator tests."
+version: 1.0.0
+vendor: rapid7
+support: rapid7
