@@ -6,6 +6,7 @@ from icon_plugin_spec.plugin_spec import KomandPluginSpec
 from parameterized import parameterized
 
 from icon_validator.exceptions import ValidationException
+from icon_validator.rules.lists.lists import active_response_snippet_ids
 from icon_validator.rules.validator import KomandPluginValidator
 from icon_validator.validate import validate
 
@@ -227,6 +228,12 @@ class TestSnippetValidate(unittest.TestCase):
             "snippet_name_invalid_characters.spec.yaml",
             "(Block_IP_#2) may only contain letters, numbers and underscores.",
         ),
+        (
+            "name_reserved",
+            "snippet_name_reserved.spec.yaml",
+            "(Quarantine_asset_with_InsightAgent) publishes as Quarantine-asset-with-InsightAgent, the id of a "
+            "Rapid7 Active Response snippet",
+        ),
     ])
     def test_name_validator_invalid_spec_name_should_fail(self, _name: str, file_to_test: str, message: str):
         self.assert_validation_fails(SnippetNameValidator(), "snippet_examples/name_tests", file_to_test, message)
@@ -254,6 +261,28 @@ class TestSnippetValidate(unittest.TestCase):
         with self.assertRaises(ValidationException) as context:
             SnippetNameValidator.validate_characters(snippet_name)
         self.assertIn("may only contain letters, numbers and underscores", str(context.exception))
+
+    @parameterized.expand([
+        ("test_prefix", "Test_Quarantine_asset_with_InsightAgent"),
+        ("other_product", "Disable_user_with_okta"),
+        ("partial_id", "Quarantine_asset"),
+    ])
+    def test_name_validator_unreserved_name_should_success(self, _name: str, snippet_name: str):
+        SnippetNameValidator.validate_not_reserved(snippet_name)
+
+    @parameterized.expand(
+        [(snippet_id, snippet_id.replace("-", "_")) for snippet_id in active_response_snippet_ids]
+        + [
+            ("upper_case", "QUARANTINE_ASSET_WITH_INSIGHTAGENT"),
+            ("lower_case", "disable_user_with_azure"),
+            ("mixed_case", "Send_Email_With_SMTP"),
+        ]
+    )
+    def test_name_validator_reserved_name_should_fail(self, _name: str, snippet_name: str):
+        with self.assertRaises(ValidationException) as context:
+            SnippetNameValidator.validate_not_reserved(snippet_name)
+        self.assertIn("published through the Active Response release process from extension-library-content, "
+                      "so pick another name", str(context.exception))
 
     def test_name_validator_missing_snpt_should_fail(self):
         self.assert_validation_fails(

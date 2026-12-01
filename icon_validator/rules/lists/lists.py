@@ -34,6 +34,30 @@ title_validation_list = [
   "At"
 ]
 
+# Extension Library ids of the Rapid7 Active Response snippets. They are published through the Active Response
+# release process from extension-library-content, so a snippet folder must not publish under one of these ids
+active_response_snippet_ids = [
+  "Quarantine-asset-with-InsightAgent",
+  "Unquarantine-asset-with-InsightAgent",
+  "Quarantine-asset-with-microsoft-defender",
+  "Unquarantine-asset-with-microsoft-defender",
+  "Quarantine-asset-with-crowdstrike-falcon",
+  "Unquarantine-asset-with-crowdstrike-falcon",
+  "Quarantine-asset-with-Carbon-Black-Cloud",
+  "Unquarantine-asset-with-Carbon-Black-Cloud",
+  "Quarantine-asset-with-sentinel-one",
+  "Unquarantine-asset-with-sentinel-one",
+  "Quarantine-asset-with-Cisco-Secure-Endpoint",
+  "Unquarantine-asset-with-Cisco-Secure-Endpoint",
+  "Quarantine-asset-with-palo-alto-cortex-xdr",
+  "Unquarantine-asset-with-palo-alto-cortex-xdr",
+  "Disable-user-with-active-directory",
+  "Enable-user-with-active-directory",
+  "Disable-user-with-azure",
+  "Enable-user-with-azure",
+  "send-email-with-smtp"
+]
+
 profanity_list = [
   "2 girls 1 cup",
   "2g1c",
