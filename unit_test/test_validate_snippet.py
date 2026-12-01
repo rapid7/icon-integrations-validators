@@ -1,6 +1,7 @@
 import json
 import unittest
 from typing import Any, Callable
+from unittest.mock import MagicMock, patch
 
 from icon_plugin_spec.plugin_spec import KomandPluginSpec
 from parameterized import parameterized
@@ -441,6 +442,41 @@ class TestSnippetValidate(unittest.TestCase):
     def test_title_validator_should_success(self):
         result = validate(GOOD_SNIPPET_DIRECTORY, SNIPPET_SPEC, False, True, [SnippetTitleValidator()])
         self.assertEqual(result, 0)
+
+    def test_title_validator_for_snpt_name_should_success(self):
+        SnippetTitleValidator.validate_snpt_name({"name": "Quarantine Asset with Insight Agent"})
+
+    @parameterized.expand([
+        ("ends_with_period", "Copy of quarantine test.", "Title ends with period when it should not in .snpt file."),
+        (
+            "starts_with_lower_case",
+            "copy of Quarantine Test",
+            "Title should not start with a lower case letter in .snpt file.",
+        ),
+        (
+            "lower_case_word",
+            "Copy of quarantine test",
+            "Title contains a lowercase 'quarantine' when it should not in .snpt file.",
+        ),
+        ("blank", "", "Title must not be blank in .snpt file."),
+    ])
+    def test_title_validator_for_snpt_name_should_fail(self, _name: str, snippet_name: str, message: str):
+        with self.assertRaises(ValidationException) as context:
+            SnippetTitleValidator.validate_snpt_name({"name": snippet_name})
+        self.assertIn(f"The snippet name in the .snpt file ({snippet_name}) is not a valid title: {message}",
+                      str(context.exception))
+
+    @patch("icon_validator.rules.snippet_validators.snippet_title_validator.read_snippet")
+    def test_title_validator_checks_snpt_name_should_fail(self, mock_read_snippet: MagicMock):
+        snippet = load_good_snippet()
+        snippet["name"] = "Copy of quarantine test."
+        mock_read_snippet.return_value = snippet
+        self.assert_validation_fails(
+            SnippetTitleValidator(),
+            GOOD_SNIPPET_DIRECTORY,
+            SNIPPET_SPEC,
+            "The snippet name in the .snpt file (Copy of quarantine test.) is not a valid title",
+        )
 
     def test_title_validator_for_snpt_step_should_fail(self):
         with self.assertRaises(ValidationException) as context:

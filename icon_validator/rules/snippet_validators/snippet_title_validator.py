@@ -16,6 +16,20 @@ class SnippetTitleValidator(KomandPluginValidator):
         return spec.spec_dictionary()["title"]
 
     @staticmethod
+    def validate_snpt_name(snippet: dict) -> None:
+        """
+        Checks the snippet name in the .snpt file, which is what the snippet is called once it is imported,
+        with the same title rules as the spec title
+        """
+        name = snippet.get("name")
+        try:
+            WorkflowTitleValidator.validate_title(name, ".snpt")
+        except ValidationException as error:
+            raise ValidationException(
+                f"The snippet name in the .snpt file ({name}) is not a valid title: {error}"
+            ) from error
+
+    @staticmethod
     def validate_snpt_titles(snippet: dict) -> None:
         """
         Checks the step names in the .snpt file with the same title rules as the spec title
@@ -35,6 +49,9 @@ class SnippetTitleValidator(KomandPluginValidator):
         Checks that title does not start with a lower case letter.
         Checks that title does not start with a space.
         Checks that title is properly capitalized.
+        Checks the snippet name and the step names in the .snpt file with the same rules.
         """
         WorkflowTitleValidator.validate_title(SnippetTitleValidator.get_title_from_spec(spec), ".spec")
-        SnippetTitleValidator.validate_snpt_titles(read_snippet(spec.directory))
+        snippet = read_snippet(spec.directory)
+        SnippetTitleValidator.validate_snpt_name(snippet)
+        SnippetTitleValidator.validate_snpt_titles(snippet)
