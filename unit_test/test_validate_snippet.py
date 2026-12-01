@@ -1,6 +1,6 @@
 import json
 import unittest
-from typing import Callable
+from typing import Any, Callable
 
 from icon_plugin_spec.plugin_spec import KomandPluginSpec
 from parameterized import parameterized
@@ -142,6 +142,73 @@ class TestSnippetValidate(unittest.TestCase):
         ),
         ("graph_missing_edges", lambda snippet: snippet["graph"].pop("edges"), "must contain nodes and edges lists"),
         ("graph_missing_nodes", lambda snippet: snippet["graph"].pop("nodes"), "must contain nodes and edges lists"),
+        (
+            "name_too_long",
+            lambda snippet: snippet.update(name="A" * 101),
+            "The name key in the .snpt file is 101 characters long",
+        ),
+        (
+            "input_schema_without_type",
+            lambda snippet: snippet.update(inputSchema={}),
+            'The inputSchema key in the .snpt file must have a top level "type": "object"',
+        ),
+        (
+            "output_schema_type_not_object",
+            lambda snippet: snippet["outputSchema"].update(type="array"),
+            'The outputSchema key in the .snpt file must have a top level "type": "object"',
+        ),
+        (
+            "step_node_id_not_uuid",
+            lambda snippet: snippet["steps"][0].update(nodeId="find-asset"),
+            "The nodeId key in steps[0] of the .snpt file is not a UUID (find-asset)",
+        ),
+        (
+            "step_node_id_not_rfc_4122_variant",
+            lambda snippet: snippet["steps"][0].update(nodeId="002d1f08-2660-4508-c63b-2eb8c84de704"),
+            "The nodeId key in steps[0] of the .snpt file is not a UUID (002d1f08-2660-4508-c63b-2eb8c84de704)",
+        ),
+        (
+            "step_unknown_type",
+            lambda snippet: snippet["steps"][1].update(type="workflow"),
+            "The type key in steps[1] of the .snpt file is not a step type InsightConnect can import (workflow)",
+        ),
+        (
+            "node_not_object",
+            lambda snippet: snippet["graph"]["nodes"].insert(0, "002d1f08-2660-4508-963b-2eb8c84de704"),
+            "graph.nodes[0] in the .snpt file is not a JSON object",
+        ),
+        (
+            "node_missing_node_id",
+            lambda snippet: snippet["graph"]["nodes"][1].pop("nodeId"),
+            "The nodeId key in graph.nodes[1] of the .snpt file is not defined",
+        ),
+        (
+            "node_parent_node_id_not_uuid",
+            lambda snippet: snippet["graph"]["nodes"][0].update(parentNodeId="loop"),
+            "The parentNodeId key in graph.nodes[0] of the .snpt file is not a UUID (loop)",
+        ),
+        (
+            "edge_missing_edge_id",
+            lambda snippet: snippet["graph"]["edges"][0].pop("edgeId"),
+            "The edgeId key in graph.edges[0] of the .snpt file is not defined",
+        ),
+        (
+            "edge_to_node_id_not_uuid",
+            lambda snippet: snippet["graph"]["edges"][1].update(toNodeId=""),
+            "The toNodeId key in graph.edges[1] of the .snpt file is not a UUID ()",
+        ),
+        (
+            "step_without_node",
+            lambda snippet: snippet["steps"][2].update(nodeId="8c4f3b52-6d0e-4f7a-9b1c-2e5d7a9f0c13"),
+            "steps[2] in the .snpt file has no node in graph.nodes with its nodeId "
+            "(8c4f3b52-6d0e-4f7a-9b1c-2e5d7a9f0c13)",
+        ),
+        (
+            "node_without_step",
+            lambda snippet: snippet["graph"]["nodes"].append({"nodeId": "8c4f3b52-6d0e-4f7a-9b1c-2e5d7a9f0c13"}),
+            "graph.nodes[9] in the .snpt file has no step in steps with its nodeId "
+            "(8c4f3b52-6d0e-4f7a-9b1c-2e5d7a9f0c13)",
+        ),
     ])
     def test_snpt_file_validator_fields_should_fail(self, _name: str, break_snippet: Callable, message: str):
         snippet = load_good_snippet()
@@ -149,6 +216,42 @@ class TestSnippetValidate(unittest.TestCase):
         with self.assertRaises(ValidationException) as context:
             SnippetSNPTFileValidator.validate_snippet(snippet)
         self.assertIn(message, str(context.exception))
+
+    @parameterized.expand([
+        ("name_100_characters", lambda snippet: snippet.update(name="A" * 100)),
+        ("node_parent_node_id_null", lambda snippet: snippet["graph"]["nodes"][0].update(parentNodeId=None)),
+        ("steps_and_nodes_in_another_order", lambda snippet: snippet["graph"]["nodes"].reverse()),
+    ])
+    def test_snpt_file_validator_fields_should_success(self, _name: str, change_snippet: Callable):
+        snippet = load_good_snippet()
+        change_snippet(snippet)
+        SnippetSNPTFileValidator.validate_snippet(snippet)
+
+    @parameterized.expand([
+        ("lower_case", "002d1f08-2660-4508-963b-2eb8c84de704"),
+        ("upper_case", "002D1F08-2660-4508-963B-2EB8C84DE704"),
+        ("braces", "{002d1f08-2660-4508-963b-2eb8c84de704}"),
+        ("urn_prefix", "urn:uuid:002d1f08-2660-4508-963b-2eb8c84de704"),
+        ("upper_case_urn_prefix", "URN:UUID:002d1f08-2660-4508-963b-2eb8c84de704"),
+        ("no_hyphens", "002d1f0826604508963b2eb8c84de704"),
+    ])
+    def test_snpt_file_validator_uuid_should_success(self, _name: str, value: str):
+        self.assertTrue(SnippetSNPTFileValidator.is_uuid(value))
+
+    @parameterized.expand([
+        ("empty", ""),
+        ("not_hex", "002d1f08-2660-4508-963b-2eb8c84de70g"),
+        ("hyphen_moved", "002d1f0-82660-4508-963b-2eb8c84de704"),
+        ("too_short", "002d1f08-2660-4508-963b-2eb8c84de70"),
+        ("ncs_variant", "002d1f08-2660-4508-763b-2eb8c84de704"),
+        ("microsoft_variant", "002d1f08-2660-4508-c63b-2eb8c84de704"),
+        ("wrong_urn_prefix", "urn:guid:002d1f08-2660-4508-963b-2eb8c84de704"),
+        ("non_ascii", "é002d1f08-2660-4508-963b-2eb8c84de704}"),
+        ("number", 1),
+        ("null", None),
+    ])
+    def test_snpt_file_validator_uuid_should_fail(self, _name: str, value: Any):
+        self.assertFalse(SnippetSNPTFileValidator.is_uuid(value))
 
     def test_extension_validator_should_success(self):
         result = validate(GOOD_SNIPPET_DIRECTORY, SNIPPET_SPEC, False, True, [SnippetExtensionValidator()])
