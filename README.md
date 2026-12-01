@@ -62,7 +62,7 @@ be on your way to contributing!
 
 ## Changelog
 
-* 2.48.0 - Add validation for InsightConnect snippets: directories with a `snippet.spec.yaml` run the new snippet validators, which check the `.snpt` file and reuse the workflow validators for the spec and `help.md`
+* 2.48.0 - Add validation for InsightConnect snippets: directories with a `snippet.spec.yaml` run the new snippet validators, which check the `.snpt` file and reuse the workflow validators for the spec and `help.md`. A snippet name may only contain letters, numbers and underscores, and may not publish under the id of a Rapid7 Active Response snippet. The `.snpt` file must pass the InsightConnect import's checks on the snippet name length, schemas, step types, IDs and graph nodes, and its snippet name gets the title rules | `icon-validate` - Fail when a folder has more than one spec file, and read the version with `importlib.metadata` so the command runs without `pkg_resources`
 * 2.47.36 - Updated dependencies (`GitPython` 3.2.1)
 * 2.47.35 - Updated dependencies (`GitPython` 3.2.0)
 * 2.47.34 - `EnableCacheValidator` - Require `enable_cache: true` for any plugin that defines triggers (orchestrator-only plugins included) so triggers do not silently fail on SDK 6.6.0+ | `CloudReadyValidator` - now only enforces `enable_cache: false` for Cloud Ready plugins without triggers
