@@ -52,12 +52,12 @@ from icon_validator.rules.workflow_validators.workflow_version_validator import 
     WorkflowVersionValidator,
 )
 
-GOOD_SNIPPET_DIRECTORY = "snippet_examples/Quarantine_asset_with_InsightAgent"
+GOOD_SNIPPET_DIRECTORY = "snippet_examples/Test_Quarantine_asset_with_InsightAgent"
 SNIPPET_SPEC = "snippet.spec.yaml"
 
 
 def load_good_snippet() -> dict:
-    with open(f"{GOOD_SNIPPET_DIRECTORY}/Quarantine_asset_with_InsightAgent.snpt", encoding="utf-8") as snpt_file:
+    with open(f"{GOOD_SNIPPET_DIRECTORY}/Test_Quarantine_asset_with_InsightAgent.snpt", encoding="utf-8") as snpt_file:
         return json.load(snpt_file)
 
 
