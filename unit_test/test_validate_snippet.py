@@ -222,9 +222,38 @@ class TestSnippetValidate(unittest.TestCase):
     @parameterized.expand([
         ("no_name", "snippet_no_name.spec.yaml", "The snippet name is missing in snippet.spec.yaml."),
         ("name_not_string", "snippet_name_not_string.spec.yaml", "The snippet name does not contain a string."),
+        (
+            "name_invalid_characters",
+            "snippet_name_invalid_characters.spec.yaml",
+            "(Block_IP_#2) may only contain letters, numbers and underscores.",
+        ),
     ])
     def test_name_validator_invalid_spec_name_should_fail(self, _name: str, file_to_test: str, message: str):
         self.assert_validation_fails(SnippetNameValidator(), "snippet_examples/name_tests", file_to_test, message)
+
+    @parameterized.expand([
+        ("letters_and_underscores", "Block_IP"),
+        ("digits", "Block_IP_2"),
+        ("only_letters", "Snippet"),
+    ])
+    def test_name_validator_valid_characters_should_success(self, _name: str, snippet_name: str):
+        SnippetNameValidator.validate_characters(snippet_name)
+
+    @parameterized.expand([
+        ("ampersand", "Block_IP_&_Domain"),
+        ("hash", "Block_IP_#2"),
+        ("hyphen", "Foo-Bar"),
+        ("space", "Block IP"),
+        ("period", "Block.IP"),
+        ("slash", "Block/IP"),
+        ("non_ascii_letter", "Blöck_IP"),
+        ("trailing_newline", "Block_IP\n"),
+        ("empty", ""),
+    ])
+    def test_name_validator_invalid_characters_should_fail(self, _name: str, snippet_name: str):
+        with self.assertRaises(ValidationException) as context:
+            SnippetNameValidator.validate_characters(snippet_name)
+        self.assertIn("may only contain letters, numbers and underscores", str(context.exception))
 
     def test_name_validator_missing_snpt_should_fail(self):
         self.assert_validation_fails(
