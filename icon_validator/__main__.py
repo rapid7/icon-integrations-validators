@@ -1,15 +1,16 @@
 import argparse
 import os
 import sys
-
-from pkg_resources import get_distribution
+from importlib.metadata import version
 
 from icon_validator.styling import *
 from icon_validator.validate import validate
 
+DISTRIBUTION_NAME = "insightconnect-integrations-validators"
+
 
 def main():
-    version_string = (f"{BULLET_OK} " + str(get_distribution("insightconnect-integrations-validators")))
+    version_string = f"{BULLET_OK} {DISTRIBUTION_NAME} {version(DISTRIBUTION_NAME)}"
     if "--version" in sys.argv:
         print(version_string)
         sys.exit(0)
