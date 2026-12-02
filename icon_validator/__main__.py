@@ -1,23 +1,25 @@
 import argparse
 import os
 import sys
-
-from pkg_resources import get_distribution
+from importlib.metadata import version
 
 from icon_validator.styling import *
 from icon_validator.validate import validate
 
+DISTRIBUTION_NAME = "insightconnect-integrations-validators"
+SPEC_FILE_NAMES = ["plugin.spec.yaml", "workflow.spec.yaml", "snippet.spec.yaml"]
+
 
 def main():
-    version_string = (f"{BULLET_OK} " + str(get_distribution("insightconnect-integrations-validators")))
+    version_string = f"{BULLET_OK} {DISTRIBUTION_NAME} {version(DISTRIBUTION_NAME)}"
     if "--version" in sys.argv:
         print(version_string)
         sys.exit(0)
 
     arguments_parser = argparse.ArgumentParser(epilog=version_string,
-                                               description="Linting rules for plugins and workflows")
+                                               description="Linting rules for plugins, workflows and snippets")
     # required
-    arguments_parser.add_argument("path", help="Path to find the plugin or workflow code", default=".")
+    arguments_parser.add_argument("path", help="Path to find the plugin, workflow or snippet code", default=".")
 
     # optional
     arguments_parser.add_argument("--all", help="Run all Validators", default=False,
@@ -30,11 +32,24 @@ def main():
     # this is a required field, and argparse enforces it, so we are 100% sure this key exists:
     path = the_arguments.path
 
+    # A folder with more than one spec file could be validated as one kind of integration and published as another
+    spec_file_names = [name for name in SPEC_FILE_NAMES if os.path.exists(path + "/" + name)]
+    if len(spec_file_names) > 1:
+        sys.stderr.write(
+            f"{BULLET_FAIL} Path '{path}' has more than one spec file: {', '.join(spec_file_names)}. "
+            "A plugin, workflow or snippet folder must have only one\n")
+        sys.exit(1)
+
     if os.path.exists(path + "/workflow.spec.yaml"):
         spec_file_name = "workflow.spec.yaml"
         if the_arguments.run_all_validators:
             sys.stderr.write(
                 f"{BULLET_OK}Option '--all' and '-a' only works with plugins. Executing workflow supported validators\n")
+    elif os.path.exists(path + "/snippet.spec.yaml"):
+        spec_file_name = "snippet.spec.yaml"
+        if the_arguments.run_all_validators:
+            sys.stderr.write(
+                f"{BULLET_OK}Option '--all' and '-a' only works with plugins. Executing snippet supported validators\n")
     else:
         spec_file_name = "plugin.spec.yaml"
 

@@ -1,0 +1,8 @@
+extension: workflow
+products: ["insightconnect"]
+name: workflow_and_snippet
+title: "Example Workflow"
+description: "This workflow is an example for the snippet validator tests."
+version: 1.0.0
+vendor: rapid7
+support: rapid7
